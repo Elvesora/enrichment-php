@@ -1,5 +1,7 @@
 # Elvesora Enrichment for PHP
 
+**Upgrading to 2.0.0.** The API moved to `https://www.elvesora.com`. Remove any old base URL override. `limit`, `used` and `remaining` in `CreditMetadata` and the result `message` are now nullable. The API returns the charge of the request and the period, but no longer returns balances.
+
 A framework-independent PHP client for turning a business domain into a structured company profile with the [Elvesora Company Enrichment API](https://www.elvesora.com/products/data-enrichment).
 
 ## Requirements
@@ -39,7 +41,7 @@ $result = $client->enrich(
 );
 
 echo $result->data['company_name'] ?? $result->domain;
-echo $result->credits->remaining;
+echo $result->credits->consumedByRequest;
 ```
 
 The package does not load a `.env` file. If your application uses a dotenv library or framework environment loader, initialize it before reading the key and constructing the client.
@@ -97,8 +99,7 @@ try {
 } catch (ValidationException $exception) {
     $errors = $exception->errors();
 } catch (UsageLimitException $exception) {
-    $limit = $exception->limit();
-    $remaining = $exception->remaining();
+    // The team has no credits left. Do not retry until credits are added.
 } catch (IdempotencyConflictException $exception) {
     // The same key was previously used for another domain.
 } catch (EnrichmentException $exception) {
@@ -115,7 +116,7 @@ try {
 | `InvalidArgumentException` | Empty or invalid local configuration, domain, idempotency key, timeout, or base URL; no HTTP request is sent. |
 | `AuthenticationException` | The response has result type `UNAUTHORIZED`, or is HTTP 401 without a result type. |
 | `ValidationException` | The response has result type `VALIDATION_ERROR`, or is HTTP 422 without a result type. Use `errors()` for field-level validation messages. |
-| `UsageLimitException` | The response has result type `LIMIT_EXCEEDED`, or is HTTP 429 without a result type. Use `limit()` and `remaining()` for credit metadata. |
+| `UsageLimitException` | The response has result type `LIMIT_EXCEEDED`, or is HTTP 429 without a result type. The team does not have enough credits. `limit()` and `remaining()` return null when the API does not send them. |
 | `IdempotencyConflictException` | The response has result type `IDEMPOTENCY_KEY_CONFLICT`, or is HTTP 409 without a result type. |
 | `ApiException` | The API returns another non-success response, including HTTP 400 business outcomes and upstream failures. |
 | `InvalidResponseException` | The API response is malformed JSON, is not a JSON object, has invalid headers, or violates the expected result or credit contract. |
@@ -127,9 +128,9 @@ Exception selection is based on `result_type` before HTTP status. This preserves
 
 ## Idempotency and credits
 
-Only an `ENRICHED` result consumes one credit. HTTP 400 business outcomes, request validation failures, authentication failures, credit-limit rejections, idempotency conflicts, and server or upstream errors do not consume a credit.
+Only an `ENRICHED` result costs 15 credits. HTTP 400 business outcomes, request validation failures, authentication failures, credit-limit rejections, idempotency conflicts, and server or upstream errors do not consume a credit.
 
-Pass an idempotency key when a request may be retried. Responses are retained for 24 hours. Reusing the same key with the same domain returns the retained response without consuming another credit and sets `Idempotency-Status: replayed`; reusing it with a different domain throws `IdempotencyConflictException` and sets its `idempotencyStatus` to `conflict` when the header is present.
+Pass an idempotency key when a request may be retried. Responses are retained for 24 hours. Reusing the same key with the same domain returns the retained response without consuming another 15 credits and sets `Idempotency-Status: replayed`; reusing it with a different domain throws `IdempotencyConflictException` and sets its `idempotencyStatus` to `conflict` when the header is present.
 
 The client does not retry automatically. Automatic retries can create duplicate credit consumption when no idempotency key is supplied. Decide whether to retry from the exception's `retryable` and `retryAfter` properties, and reuse the original idempotency key for the same domain.
 
@@ -138,14 +139,14 @@ The client does not retry automatically. Automatic retries can create duplicate 
 ```php
 $client = new Client(
     apiKey: $apiKey,
-    baseUrl: 'https://enrichment.elvesora.com/api/v1',
+    baseUrl: 'https://www.elvesora.com/api/v1',
     timeout: 130,
     connectTimeout: 10,
     userAgent: 'MyApplication/1.0',
 );
 ```
 
-The default endpoint is `https://enrichment.elvesora.com/api/v1/enrichment/company`. HTTP and HTTPS custom base URLs are accepted so local and test environments can use the same client.
+The default endpoint is `https://www.elvesora.com/api/v1/enrichment/company`. HTTP and HTTPS custom base URLs are accepted so local and test environments can use the same client.
 
 Timeout values are seconds and must be greater than zero. `connectTimeout` is capped internally at the total `timeout`. A custom base URL must be an absolute HTTP or HTTPS URL with a host and cannot contain embedded credentials, a query string, or a fragment. The user agent must be a non-empty string.
 

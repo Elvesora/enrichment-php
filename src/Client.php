@@ -22,7 +22,7 @@ use Psr\Http\Message\ResponseInterface;
 
 final class Client implements EnrichmentClientInterface
 {
-    public const DEFAULT_BASE_URL = 'https://enrichment.elvesora.com/api/v1';
+    public const DEFAULT_BASE_URL = 'https://www.elvesora.com/api/v1';
 
     public const ENRICHMENT_PATH = '/enrichment/company';
 
@@ -44,7 +44,7 @@ final class Client implements EnrichmentClientInterface
         string $baseUrl = self::DEFAULT_BASE_URL,
         float $timeout = 130.0,
         float $connectTimeout = 10.0,
-        string $userAgent = 'Elvesora-Enrichment-PHP/1.0',
+        string $userAgent = 'Elvesora-Enrichment-PHP/2.0',
     ) {
         $apiKey = trim($apiKey);
         if ($apiKey === '') {

@@ -18,7 +18,7 @@ final readonly class EnrichmentResult implements JsonSerializable
     private function __construct(
         public bool $success,
         public string $resultType,
-        public string $message,
+        public ?string $message,
         public array $data,
         public ?string $domain,
         public CreditMetadata $credits,
@@ -52,7 +52,9 @@ final readonly class EnrichmentResult implements JsonSerializable
             throw self::invalid('A successful enrichment response must use the ENRICHED result type.', $statusCode, $payload, $idempotencyStatus);
         }
 
-        $message = self::requiredString($payload, 'message', $statusCode, $idempotencyStatus);
+        $message = array_key_exists('message', $payload)
+            ? self::requiredString($payload, 'message', $statusCode, $idempotencyStatus)
+            : null;
         $data = $payload['data'] ?? [];
         if (!is_array($data) || ($data !== [] && array_is_list($data))) {
             throw self::invalid('The response field "data" must be a JSON object when present.', $statusCode, $payload, $idempotencyStatus);
@@ -154,7 +156,7 @@ final readonly class EnrichmentResult implements JsonSerializable
     ): void {
         foreach (['limit', 'remaining'] as $field) {
             if (!array_key_exists($field, $payload)) {
-                throw self::invalid(sprintf('The response field "%s" is required.', $field), $statusCode, $payload, $idempotencyStatus);
+                continue;
             }
 
             $value = $payload[$field];

@@ -13,9 +13,9 @@ final readonly class CreditMetadata implements JsonSerializable
      * @param array<string, mixed> $raw
      */
     private function __construct(
-        public int $limit,
-        public int $used,
-        public int $remaining,
+        public ?int $limit,
+        public ?int $used,
+        public ?int $remaining,
         public int $consumedByRequest,
         public ?string $periodStartedAt,
         public ?string $periodEndsAt,
@@ -30,9 +30,9 @@ final readonly class CreditMetadata implements JsonSerializable
     public static function fromArray(array $data, ?int $statusCode = null, array $responseBody = []): self
     {
         return new self(
-            limit: self::nonNegativeInteger($data, 'limit', $statusCode, $responseBody),
-            used: self::nonNegativeInteger($data, 'used', $statusCode, $responseBody),
-            remaining: self::nonNegativeInteger($data, 'remaining', $statusCode, $responseBody),
+            limit: array_key_exists('limit', $data) ? self::nonNegativeInteger($data, 'limit', $statusCode, $responseBody) : null,
+            used: array_key_exists('used', $data) ? self::nonNegativeInteger($data, 'used', $statusCode, $responseBody) : null,
+            remaining: array_key_exists('remaining', $data) ? self::nonNegativeInteger($data, 'remaining', $statusCode, $responseBody) : null,
             consumedByRequest: self::nonNegativeInteger($data, 'consumed_by_request', $statusCode, $responseBody),
             periodStartedAt: self::nullableDate($data, 'period_started_at', $statusCode, $responseBody),
             periodEndsAt: self::nullableDate($data, 'period_ends_at', $statusCode, $responseBody),

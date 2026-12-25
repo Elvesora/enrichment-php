@@ -28,6 +28,22 @@ use Psr\Http\Message\RequestInterface;
 
 final class ClientTest extends TestCase
 {
+    public function testEnrichmentWithOnlyRequestCredits(): void
+    {
+        foreach ([15, 0] as $charge) {
+            $payload = $this->successResponse();
+            unset($payload['message'], $payload['limit'], $payload['remaining']);
+            $payload['credits'] = ['consumed_by_request' => $charge];
+            $result = \Elvesora\Enrichment\EnrichmentResult::fromArray($payload, 200);
+            self::assertSame($charge, $result->credits->consumedByRequest);
+            self::assertNull($result->credits->limit);
+            self::assertNull($result->credits->used);
+            self::assertNull($result->credits->remaining);
+            self::assertNull($result->message);
+            self::assertSame($payload, $result->toArray());
+        }
+    }
+
     public function test_it_sends_the_public_contract_and_maps_an_immutable_result(): void
     {
         $history = new HistoryContainer();
@@ -60,7 +76,7 @@ final class ClientTest extends TestCase
         self::assertSame('Bearer secret-api-key', $request->getHeaderLine('Authorization'));
         self::assertSame('application/json', $request->getHeaderLine('Accept'));
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
-        self::assertSame('Elvesora-Enrichment-PHP/1.0', $request->getHeaderLine('User-Agent'));
+        self::assertSame('Elvesora-Enrichment-PHP/2.0', $request->getHeaderLine('User-Agent'));
         self::assertFalse($request->hasHeader('Idempotency-Key'));
         self::assertSame(
             ['domain' => 'acme.com'],
